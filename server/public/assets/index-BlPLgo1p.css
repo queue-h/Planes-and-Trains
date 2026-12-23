@@ -1,0 +1,13 @@
+.formGroup {
+    display: flex;
+}
+
+.formGroup p, .formGroup input {
+    margin: 5px;
+}
+
+input {
+    width: 40px;
+}h1, h2 {
+  text-align: center;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "server",
+  "license": "ISC",
+  "author": "Quinn",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
