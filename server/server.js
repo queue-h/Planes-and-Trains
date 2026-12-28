@@ -34,7 +34,7 @@ async function getCoords(address) {
     url.searchParams.set("format", "json");
     url.searchParams.set("limit", 1);
 
-    let result = await fetch(url, {
+    let result = await fetch(url.toString(), {
         headers: {"User-Agent": "PlaneRadar"}
     });
     return await result.json();
