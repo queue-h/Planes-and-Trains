@@ -1,5 +1,7 @@
+import Plane from './plane.js';
 import express from "express";
 import "dotenv/config"
+import {computeDestinationPoint} from "geolib"
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -9,27 +11,26 @@ app.use(express.json());
 
 // starting point (pass in address and radius)
 app.post("/api/planes", async (req, res) => {
-    let address = req.body.address;
+
+    // extract params
+    let address = req.body.address.replaceAll(" ", "+");
     let radius = Number(req.body.radius);
 
-    let coords = await fetch("/api/geo/" + address);
-    coords = await coords.json();
 
-    let bbox = await fetch("/api/bbox/" + coords);
-    bbox = await bbox.json();
+    // get coordinates
+    let coords = await getCoords(address);
+    let latlng = {"lat": coords[0].lat, "lon": coords[0].lon}
 
-    let planes = await fetch("/api/opensky/", {
-        method: "POST",
-        contentType: "application/json",
-        body: JSON.stringify(bbox)
-    });
+    let bbox = getBbox(latlng, radius);
+    let planes = await getPlanes(bbox);
+
+
+
 })
 
-app.get("/api/geo/?address", async (req, res) => {
-    let address = req.query.address;
-
+async function getCoords(address) {
     // nominatim base url
-    const url = new URL("https://nominatim.openstreetmap.org/search");
+    let url = new URL("https://nominatim.openstreetmap.org/search");
     url.searchParams.set("q", address);
     url.searchParams.set("format", "json");
     url.searchParams.set("limit", 1);
@@ -38,21 +39,19 @@ app.get("/api/geo/?address", async (req, res) => {
         headers: {"User-Agent": "PlaneRadar"}
     });
     return await result.json();
-})
+}
 
-app.get("/api/bbox/?radius"), async(req, res) => {
+function getBbox(latlng, radius) {
     const NORTH = 0;
     const EAST = 90;
     const SOUTH = 180;
     const WEST = 270;
 
-    let radius = Number(req.query.radius);
-    let latlng = req.body.latlng;
 
-    let north = geolib.computeDestinationPoint(latlng, radius * 1000, NORTH).latitude;
-    let east = geolib.computeDestinationPoint(latlng, radius * 1000, EAST).longitude;
-    let south = geolib.computeDestinationPoint(latlng, radius * 1000, SOUTH).latitude;
-    let west = geolib.computeDestinationPoint(latlng, radius * 1000, WEST).longitude;
+    let north = computeDestinationPoint(latlng, radius * 1000, NORTH).latitude;
+    let east = computeDestinationPoint(latlng, radius * 1000, EAST).longitude;
+    let south = computeDestinationPoint(latlng, radius * 1000, SOUTH).latitude;
+    let west = computeDestinationPoint(latlng, radius * 1000, WEST).longitude;
 
     // determine relative values
     let maxLon = Math.max(east, west);
@@ -60,11 +59,26 @@ app.get("/api/bbox/?radius"), async(req, res) => {
     let maxLat = Math.max(north, south);
     let minLat = Math.min(north, south);
 
-    return {minLat: minLat, minLon: minLon, maxLat: maxLat};
+    return {minLat: minLat, minLon: minLon, maxLat: maxLat, maxLon: maxLon};
+}
+
+async function getPlanes(latlng) {
+    let url = new URL("https://opensky-network.org/api/states/all?");
+    url.searchParams.set("lamin", latlng.minLat);
+    url.searchParams.set("lomin", latlng.minLon);
+    url.searchParams.set("lamax", latlng.maxLat);
+    url.searchParams.set("lomax", latlng.maxLon);
+
+    // fetch from opensky
+    let openskyRes = await fetch(url);
+    openskyRes = await openskyRes.json();
+    let planes = openskyRes.states;
+    console.log(planes);
+    planes.forEach((s) => { console.log(new Plane(s)) });
 }
 
 // proxy endpoint for opensky
-app.get(`/api/opensky`, async (req, res) => {
+/* app.get(`/api/opensky`, async (req, res) => {
     try {
         let coords = req.body;
         console.log(coords);
@@ -78,7 +92,7 @@ app.get(`/api/opensky`, async (req, res) => {
     } catch (err) {
         res.status(500).json({error: 'Failed to fetch OpenSky data.'});
     }
-});
+});*/
 
 
 app.listen(port);

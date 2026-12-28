@@ -7,21 +7,20 @@ import "./App.css"
 
 function App() {
 
-    async function getFormData(form) {
+    async function requestPlanes(inputs) {
         // send to server
         let planes = await fetch("/api/planes", {
             method: "POST",
-            contentType: "application/json",
-            body: JSON.stringify(form.entries())
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(inputs)
         });
-
         return await planes.json();
     }
 
   return (
     <>
         <Header></Header>
-        <SearchBox getFormData={getFormData}></SearchBox>
+        <SearchBox getInputData={requestPlanes}></SearchBox>
     </>
   )
 }

@@ -55,8 +55,8 @@ async function callOpenSky(address) {
 
     // call my server
     let response = await fetch(Request);
-    let data = response.json;
-    console.log(data);
+    let data = await response.json;
+    console.log(data.states);
 
     return(response);
 

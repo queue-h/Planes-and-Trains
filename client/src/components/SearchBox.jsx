@@ -1,31 +1,27 @@
 import {useRef} from "react";
 import "./SearchBox.css"
 
-function SearchBox({getFormData}) {
+function SearchBox({getInputData}) {
 
-    const formRef = useRef(null);
+    const addrRef = useRef(null);
+    const radiusRef = useRef(null);
 
-    function getForm() {
-        let form = new FormData(formRef.current);
-        console.log(form);
-        return form;
+    function getInputs() {
+        return {address: addrRef.current.value, radius: radiusRef.current.valueAsNumber};
     }
 
     return (
         <>
-            <form ref={formRef}>
-                <div className="formGroup">
-                    <p>Search for an address:</p>
-                    <input name="address" type="text" placeholder="123 Main St"/>
-                </div>
-                <div className="formGroup">
-                    <p>Enter a radius to search within:</p>
-                    <input name="radius" type="number" placeholder="5"/>
-                </div>
-                <div>
-                    <button type="submit" onClick={() => getFormData(getForm())}>Search</button>
-                </div>
-            </form>
+            <div className="formGroup">
+                <p>Search for an address:</p>
+                <input ref={addrRef} name="address" type="text" placeholder="123 Main St"/>
+
+                <p>Enter a radius to search within (km):</p>
+                <input ref={radiusRef} name="radius" type="number" placeholder="5"/>
+            </div>
+            <div>
+                <button type="submit" onClick={() => getInputData(getInputs())}>Search</button>
+            </div>
         </>
     );
 }
