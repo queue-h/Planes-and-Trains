@@ -70,68 +70,77 @@ class Plane {
        //  this.cat = Categories.state[17];
 
         this.type = "[TYPE]";
+        this.manufacturer = "[MANUFACTURER]";
         this.owner = "[OWNER]";
         this.registration = "[REGISTRATION]";
+        this.country = "[COUNTRY]";
+        this.country_iso = "";
+        this.airline = "[AIRLINE]";
+        this.photo = "";
         this.origin = "[ORIGIN]";
         this.destination = "[DESTINATION]";
-        this.empty = false;
-        this.error = "[NO ERROR]";
-
-    // set values from adsbdb.com
-        this.callApi()
     }
 
-    callApi = async function() {
+    static async init(state) {
+        // init immediate object
+        let plane = new Plane(state);
+
         // call adsblol
-        const url = `https://api.adsbdb.com/v0/aircraft/${this.icao}?callsign=${this.callsign}`
+        const url = `https://api.adsbdb.com/v0/aircraft/${plane.icao}?callsign=${plane.callsign}`
         let adsblolRes = await fetch(url);
         adsblolRes = await adsblolRes.json();
 
         let aircraftInfo = adsblolRes.response.aircraft;
         let flightInfo = adsblolRes.response.flightroute;
 
-        console.log(aircraftInfo);
-        console.log(flightInfo);
+        // console.log("aircraftInfo", aircraftInfo);
+        // console.log("flightInfo", flightInfo);
 
         // fill in aircraft info
-        this.type = `${aircraftInfo.manufacturer} ${aircraftInfo.type}`;
-        this.owner = aircraftInfo.registered_owner;
-        this.registration = aircraftInfo.registration;
+        if (aircraftInfo) {
+            if (aircraftInfo.type) {
+                plane.type = aircraftInfo.type;
+            }
+            if (aircraftInfo.manufacturer) {
+                plane.manufacturer = aircraftInfo.manufacturer;
+            }
+            if (aircraftInfo.registered_owner) {
+                plane.owner = aircraftInfo.registered_owner;
+            }
+            if (aircraftInfo.url_photo) {
+                plane.photo = aircraftInfo.url_photo;
+            }
+            if (aircraftInfo.registration) {
+                plane.registration = aircraftInfo.registration;
+            }
+            if (aircraftInfo.registered_owner_country_name) {
+                plane.country = aircraftInfo.registered_owner_country_name;
+            }
+            if (aircraftInfo.registered_owner_country_iso_name) {
+                plane.country_iso = aircraftInfo.registered_owner_country_iso_name;
+            }
+        }
 
-        // fill in flight ingo
-        //self.origin = self.get_airport_info(flightInfo["origin"])
-        //self.destination = self.get_airport_info(flightInfo["destination"]);
-    /* else {
-        self.empty = True
-        self.error = "ERROR: " + str.upper(response.text[13:-2])
-*/
+        // fill in flightInfo
+        if (flightInfo) {
+            if (flightInfo.origin) {
+                plane.origin = flightInfo.origin;
+            }
+            if (flightInfo.destination) {
+                plane.destination = flightInfo.destination;
+            }
+            if (flightInfo.airline) {
+                plane.airline = flightInfo.airline;
+            }
+        }
 
+        return plane;
     }
     toString = function() {
-        let str = (`${Plane.type}\n${Plane.owner}\n(${Plane.longitude}, ${Plane.latitude})\n${Plane.altitude} km\n`)
-        if (Plane) {
-            //str += `${Plane.origin.iata}-${Plane.destination.iata}\n`;
-        } else {
-            // str += `${self.error}\n`
+        let str = (`${this.type}\n${this.owner}\n(${this.lon}, ${this.lat})\n${this.altitude} km\n`)
+        if (this) {
+            str += `${this.origin.iata_code}-${this.iata_code}\n`;
         }
         return str;
     }
 } export default Plane;
-/*
-def call_api(self):
-url = f""
-response = requests.get(url)
-
-if response.status_code == 200:
-aircraft_info = response.json()["response"]["aircraft"]
-self.type = aircraft_info["manufacturer"] + " " + aircraft_info["type"]
-self.owner = aircraft_info["registered_owner"]
-self.registration = aircraft_info["registration"]
-
-flight_info = response.json()["response"]["flightroute"]
-self.origin = self.get_airport_info(flight_info["origin"])
-self.destination = self.get_airport_info(flight_info["destination"])
-else:
-self.empty = True
-self.error = "ERROR: " + str.upper(response.text[13:-2])
-*/

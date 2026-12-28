@@ -24,8 +24,7 @@ app.post("/api/planes", async (req, res) => {
     let bbox = getBbox(latlng, radius);
     let planes = await getPlanes(bbox);
 
-
-
+    res.send(planes);
 })
 
 async function getCoords(address) {
@@ -70,30 +69,19 @@ async function getPlanes(latlng) {
     url.searchParams.set("lomax", latlng.maxLon);
 
     // fetch from opensky
-    let openskyRes = await fetch(url);
+    let openskyRes = await fetch(url.toString());
     openskyRes = await openskyRes.json();
-    let planes = openskyRes.states;
-    console.log(planes);
-    planes.forEach((s) => { console.log(new Plane(s)) });
-}
+    let states = openskyRes.states;
 
-// proxy endpoint for opensky
-/* app.get(`/api/opensky`, async (req, res) => {
-    try {
-        let coords = req.body;
-        console.log(coords);
-        // if coords out of bounds
-        // return res.status(400).json( {'error: Invalid Location Parameters'});
-
-        let response = await fetch(`https://opensky-network.org/api/states/all?lamin=${coords.minLat}&lomin=${coords.minLon}&lamax=${coords.maxLat}&lomax=${coords.maxLon}`);
-
-        return res.status(200).json(response.body);
-
-    } catch (err) {
-        res.status(500).json({error: 'Failed to fetch OpenSky data.'});
+    let planes = [];
+    // check that init works
+    for await (const s of states) {
+        let p = await Plane.init(s);
+        planes.push(p);
+        console.log(p);
     }
-});*/
-
+    return planes;
+}
 
 app.listen(port);
 console.log(`Server started on port 3000`);
